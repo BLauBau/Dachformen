@@ -25,13 +25,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #chips button.on{background:#1f4e79;color:#fff}
 #info{padding:4px 14px 24px;line-height:1.5}
 nav{display:flex;gap:6px;padding:6px 8px;background:#1f4e79}
-nav button{flex:1;min-height:36px;font-size:14px;background:#38648f;color:#fff}
+nav button{flex:1;min-height:36px;font-size:13px;padding:4px 2px;background:#38648f;color:#fff}
 nav button.on{background:#fff;color:#14324f;font-weight:700}
 #slider{display:flex;gap:10px;align-items:center;padding:6px 12px 0}
 #slider input{flex:1;height:32px}
 #out{font-size:14px;padding:0 12px;text-align:center}
 .tip{background:#fff3c4;border-radius:8px;padding:6px 10px}
 .count{margin-top:10px;font-size:13px;color:#667}
+#task{flex:1;overflow:auto;padding:10px 14px 30px;line-height:1.45}
+#task h2{color:#1f4e79;font-size:19px;margin-bottom:6px}
+#task h3{font-size:15px;color:#8a4b00;margin:8px 0 2px}
+#task .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#task ol{padding-left:26px;margin:8px 0}#task li{margin:4px 0}
+#task section{border:1px solid #cfdcec;border-radius:12px;padding:8px 12px;margin:10px 0}
+#task label{display:block;margin-top:8px;font-size:15px}
+#task textarea,#task select{width:100%;font:inherit;padding:8px;border:1px solid #9bb0c8;border-radius:8px;margin-top:3px;background:#fff}
+p.good{background:#dff3e3;border-radius:8px;padding:6px 10px;margin-top:6px}
+p.mid{background:#fff3c4;border-radius:8px;padding:6px 10px;margin-top:6px}
+p.bad{background:#fde2e0;border-radius:8px;padding:6px 10px;margin-top:6px}
 #info h2{font-size:20px;color:#1f4e79;margin:4px 0}
 #info h3{font-size:14px;margin:10px 0 2px;color:#8a4b00}
 #info p{font-size:16px}
@@ -47,13 +58,13 @@ nav button.on{background:#fff;color:#14324f;font-weight:700}
 <body>
 <div id="start">
   <h1>Das Dach zum Drehen</h1>
-  <p>Station 1 zeigt sechs Dachformen. Station 2 zeigt ein Haus mit Wiederkehr. Wähle deine Version. Du kannst jederzeit wechseln.</p>
+  <p>Erst schauen wir uns Dächer und Kanten an. Dann schätzt du den Aufwand ein und berätst fünf Kunden. Wähle deine Version. Du kannst jederzeit wechseln.</p>
   <button class="pro" data-v="pro"><strong>🔨 Gesellen-Version</strong>Alles, was du für Abbund und Kundengespräch brauchst. Mit Werkstatt-Tipps und typischen Verwechslungen.</button>
   <button data-v="kurz"><strong>📐 Kompakt-Version</strong>Kurze Sätze, einfache Wörter, das Wichtigste.</button>
 </div>
 <header><b>ZIM10 · Das Dach</b><button id="ver"></button></header>
-<nav><button id="s1">① Dachformen</button><button id="s2">② Kanten und Flächen</button></nav>
-<main>
+<nav><button id="s1">① Formen</button><button id="s2">② Kanten</button><button id="s3">③ Aufwand</button><button id="s4">④ Kunden</button></nav>
+<main id="main">
   <div id="view">
     <canvas id="c"></canvas>
     <div id="tools">
@@ -70,6 +81,7 @@ nav button.on{background:#fff;color:#14324f;font-weight:700}
     <div id="info" aria-live="polite"></div>
   </div>
 </main>
+<div id="task" class="hidden"></div>
 <script src="haus.js"></script>
 </body>
 </html>

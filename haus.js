@@ -248,6 +248,7 @@ function showForm(){
 function selectForm(k){form=k;tip=null;sel=null;selFace=null;seenF.add(k);buildScene();slider();mark();showForm();$('side').scrollTop=0;draw();}
 function show(){
   if(quiz)return;
+  if(station>2){showTask();return;}
   if(station===1){showForm();return;}
   if(!sel){info.innerHTML=version==='pro'
     ?'<h2>Das Haus mit Wiederkehr</h2><p>Tippe auf Kanten und Flächen. Überlege bei jeder zuerst selbst, wie sie heißt. Finde alle 9 Begriffe.</p>'
@@ -262,10 +263,74 @@ function select(k,f){sel=k;selFace=f;if(k)seen.add(k);mark();show();draw();}
 function setStation(n){
   if(quiz)stopQuiz();
   station=n;sel=null;selFace=null;tip=null;
-  $('s1').classList.toggle('on',n===1);$('s2').classList.toggle('on',n===2);
+  for(const i of [1,2,3,4])$('s'+i).classList.toggle('on',n===i);
+  $('main').classList.toggle('hidden',n>2);$('task').classList.toggle('hidden',n<3);
+  if(n>2){showTask();$('task').scrollTop=0;return;}
   fillChips();if(n===1)seenF.add(form);buildScene();slider();mark();home();show();$('side').scrollTop=0;
 }
-$('s1').onclick=()=>setStation(1);$('s2').onclick=()=>setStation(2);
+for(const i of [1,2,3,4])$('s'+i).onclick=()=>setStation(i);
+
+/* ---------- Station 3 und 4: ordnen, zuordnen, begründen ---------- */
+const KEY='zim10dach_v3';
+let A={rank:[],why1:'',why6:'',cases:{},name:''};
+try{A=Object.assign(A,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(A));}catch(e){}};
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Vertretbare Reihenfolge: links soll vor rechts stehen */
+const RULES=[['sattel','walm'],['sattel','mansard'],['sattel','krueppel'],['pult','walm'],['pult','mansard'],['pult','krueppel'],['krueppel','walm']];
+const CASES=[
+ {id:'berg',who:'⛰️ Haus auf der windigen Höhe',pro:'„Bei uns pfeift der Wind. Trotzdem wollen wir unterm Dach ein Fenster an der Stirnseite.“',kurz:'Viel Wind. Ein Fenster im Giebel.',ok:['krueppel'],geht:{sattel:'Das Fenster passt. Die hohe Giebelspitze steht aber voll im Wind. Gibt es etwas Besseres?',mansard:'Das Fenster passt. Die große Giebelwand steht aber voll im Wind.'},no:'Prüfe, ob es noch einen Giebel mit Fenster gibt und wie viel der Wind angreifen kann.'},
+ {id:'platz',who:'👨‍👩‍👧‍👦 Große Familie',pro:'„Unterm Dach wollen wir fast bis zur Außenwand aufrecht stehen.“',kurz:'Viel Platz zum Stehen unter dem Dach.',ok:['mansard'],geht:{},no:'Vergleiche, wie steil die Fläche direkt über der Außenwand ist.'},
+ {id:'werk',who:'🔧 Werkstatt mit kleinem Budget',pro:'„Es muss schnell stehen und wenig kosten. Auf das Dach soll eine große PV-Anlage.“',kurz:'Schnell und billig. Große PV-Anlage.',ok:['pult','sattel'],geht:{flach:'Schnell geht es. Module müssten aber aufgeständert und das Dach gewartet werden.'},no:'Denk an gleiche Sparren und an eine große Fläche Richtung Süden.'},
+ {id:'sturm',who:'🌧️ Haus am Feldrand',pro:'„Das Wetter kommt von allen Seiten. Keine Wand soll hoch im Regen stehen.“',kurz:'Alle Wände sollen geschützt sein.',ok:['walm'],geht:{krueppel:'Die Spitzen sind geschützt. Die Giebelwände stehen aber noch.'},no:'Such ein Dach, bei dem die Traufe rundum läuft.'},
+ {id:'terr',who:'🪴 Garage neben dem Haus',pro:'„Oben auf der Garage möchten wir sitzen.“',kurz:'Auf dem Dach sitzen.',ok:['flach'],geht:{},no:'Auf welchem Dach kann ein Tisch stehen?'}
+];
+function judge(c){const v=A.cases[c.id]||{};if(!v.d)return null;
+  if(c.ok.includes(v.d))return ['good','✅ Passt. Begründe jetzt, womit der Kunde leben muss.'];
+  if(c.geht[v.d])return ['mid','🟡 '+c.geht[v.d]];
+  return ['bad','❌ '+c.no];}
+function rankHint(){
+  const pos=k=>A.rank.indexOf(k),bad=RULES.filter(([a,b])=>pos(a)>pos(b));
+  if(!bad.length)return ['good','✅ Diese Reihenfolge kannst du gut vertreten. Beim Flachdach darf man streiten.'];
+  const [a,b]=bad[0];
+  return ['mid',`🟡 Vergleiche noch einmal ${FORMS[a].n} und ${FORMS[b].n}. Schau in Station 1 auf die Zeile „Abbund“.`];
+}
+function showTask(){
+  const el=$('task'),pro=version==='pro';
+  if(station===3){
+    const full=A.rank.length===FK.length;
+    el.innerHTML=`<h2>Was ist schnell abgebunden, was macht Arbeit?</h2><p>${pro?'Tippe die Dächer der Reihe nach an. Beginne mit dem kleinsten Aufwand. Antippen in der Liste nimmt ein Dach zurück.':'Tippe die Dächer an. Zuerst das einfachste.'}</p>
+    <ol id="list">${A.rank.map(k=>`<li><button data-r="${k}">${FORMS[k].n}</button></li>`).join('')}</ol>
+    <div class="row">${FK.filter(k=>!A.rank.includes(k)).map(k=>`<button data-a="${k}">${FORMS[k].n}</button>`).join('')}</div>`
+    +(full?`<label>Warum steht <b>${FORMS[A.rank[0]].n}</b> ganz vorne?<textarea data-t="why1" rows="3">${esc(A.why1)}</textarea></label>
+      <label>Warum steht <b>${FORMS[A.rank[5]].n}</b> ganz hinten?<textarea data-t="why6" rows="3">${esc(A.why6)}</textarea></label>
+      <p><button id="check">Prüfen</button></p><p id="hintR"></p><p><button id="nx">Weiter zu den Kunden</button></p>`:'');
+    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A.rank.push(b.dataset.a);store();showTask();});
+    el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{A.rank=A.rank.filter(k=>k!==b.dataset.r);store();showTask();});
+    if(full){$('check').onclick=()=>{const [c,t]=rankHint();$('hintR').className=c;$('hintR').textContent=t;};$('nx').onclick=()=>setStation(4);}
+  }else{
+    el.innerHTML=`<h2>Fünf Kunden fragen uns</h2><p>${pro?'Wähle für jeden ein Dach. Schreib dazu, womit der Kunde dann leben muss. Manchmal geht mehr als eines.':'Wähle ein Dach. Was ist daran nicht so gut?'}</p>`
+    +CASES.map(c=>{const v=A.cases[c.id]||{},j=judge(c);return `<section><h3>${c.who}</h3><p>${pro?c.pro:c.kurz}</p>
+      <select data-c="${c.id}"><option value="">Dach wählen</option>${FK.map(k=>`<option value="${k}"${v.d===k?' selected':''}>${FORMS[k].n}</option>`).join('')}</select>
+      <p class="${j?j[0]:''}" id="j_${c.id}">${j?j[1]:''}</p>
+      <label>Der Kunde muss damit leben, dass …<textarea data-w="${c.id}" rows="2">${esc(v.w||'')}</textarea></label></section>`;}).join('')
+    +`<p><button id="sum">Unser Ergebnis zeigen</button></p>`;
+    el.querySelectorAll('[data-c]').forEach(x=>x.onchange=()=>{const id=x.dataset.c;A.cases[id]=Object.assign(A.cases[id]||{},{d:x.value});store();
+      const j=judge(CASES.find(c=>c.id===id)),p=$('j_'+id);p.className=j?j[0]:'';p.textContent=j?j[1]:'';});
+    el.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>{const id=x.dataset.w;A.cases[id]=Object.assign(A.cases[id]||{},{w:x.value});store();});
+    $('sum').onclick=summary;
+  }
+  el.querySelectorAll('[data-t]').forEach(x=>x.oninput=()=>{A[x.dataset.t]=x.value;store();});
+}
+function summary(){
+  const el=$('task'),n=k=>FORMS[k]?FORMS[k].n:'–';
+  el.innerHTML=`<h2>Unser Ergebnis</h2><h3>Aufwand, von wenig nach viel</h3><ol>${A.rank.map(k=>`<li>${n(k)}</li>`).join('')||'<li>noch offen</li>'}</ol>
+  <p><b>Vorne:</b> ${esc(A.why1)||'–'}</p><p><b>Hinten:</b> ${esc(A.why6)||'–'}</p><h3>Unsere Kunden</h3>`
+  +CASES.map(c=>{const v=A.cases[c.id]||{};return `<p><b>${c.who}</b><br>${n(v.d)}. ${esc(v.w||'')}</p>`;}).join('')
+  +`<p><button id="back">Zurück</button> <button id="wipe">Alles löschen</button></p>`;
+  el.scrollTop=0;$('back').onclick=showTask;
+  $('wipe').onclick=()=>{if(confirm('Wirklich alle Antworten löschen?')){A={rank:[],why1:'',why6:'',cases:{}};store();setStation(3);}};
+}
 
 /* Teste dich: Station 1 = Form erkennen, Station 2 = Begriff am Haus antippen */
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
