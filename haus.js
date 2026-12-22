@@ -292,29 +292,28 @@ function setStation(n){
 for(const i of [1,2,3,4,5])$('s'+i).onclick=()=>go(i);
 
 /* ---------- Station 3 und 4: ordnen, zuordnen, begründen ---------- */
-const KEY='zim10dach_v4';
+const KEY='zim10dach_v5';
 let A={q1:false,q2:false,q3:false,rank:[],why1:'',why6:'',cases:{},name:''};
 try{A=Object.assign(A,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(A));}catch(e){}};
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* Vertretbare Reihenfolge: links soll vor rechts stehen */
-const RULES=[['sattel','walm'],['sattel','mansard'],['sattel','krueppel'],['pult','walm'],['pult','mansard'],['pult','krueppel'],['krueppel','walm'],['sattel','zelt'],['pult','zelt']];
+/* Sehr offen: gestoppt wird nur, wenn die Reihenfolge ungefähr verkehrt herum ist. Das Flachdach zählt nicht mit. */
 const CASES=[
- {id:'berg',who:'⛰️ Haus auf der windigen Höhe',pro:'„Bei uns pfeift der Wind. Trotzdem wollen wir unterm Dach ein Fenster an der Stirnseite.“',kurz:'Viel Wind. Ein Fenster im Giebel.',ok:['krueppel'],geht:{sattel:'Das Fenster passt. Die hohe Giebelspitze steht aber voll im Wind. Gibt es etwas Besseres?',mansard:'Das Fenster passt. Die große Giebelwand steht aber voll im Wind.'},no:'Prüfe, ob es noch einen Giebel mit Fenster gibt und wie viel der Wind angreifen kann.'},
  {id:'platz',who:'👨‍👩‍👧‍👦 Große Familie',pro:'„Unterm Dach wollen wir fast bis zur Außenwand aufrecht stehen.“',kurz:'Viel Platz zum Stehen unter dem Dach.',ok:['mansard'],geht:{},no:'Vergleiche, wie steil die Fläche direkt über der Außenwand ist.'},
- {id:'werk',who:'🔧 Werkstatt mit kleinem Budget',pro:'„Es muss schnell stehen und wenig kosten. Auf das Dach soll eine große PV-Anlage.“',kurz:'Schnell und billig. Große PV-Anlage.',ok:['pult','sattel'],geht:{flach:'Schnell geht es. Module müssten aber aufgeständert und das Dach gewartet werden.'},no:'Denk an gleiche Sparren und an eine große Fläche Richtung Süden.'},
- {id:'sturm',who:'🌧️ Haus am Feldrand',pro:'„Das Wetter kommt von allen Seiten. Keine Wand soll hoch im Regen stehen.“',kurz:'Alle Wände sollen geschützt sein.',ok:['walm','zelt'],geht:{krueppel:'Die Spitzen sind geschützt. Die Giebelwände stehen aber noch.'},no:'Such ein Dach, bei dem die Traufe rundum läuft.'},
- {id:'terr',who:'🪴 Garage neben dem Haus',pro:'„Oben auf der Garage möchten wir sitzen.“',kurz:'Auf dem Dach sitzen.',ok:['flach'],geht:{},no:'Auf welchem Dach kann ein Tisch stehen?'}
+ {id:'werk',who:'🔧 Werkstatt mit kleinem Budget',pro:'„Es muss schnell stehen und wenig kosten. Auf das Dach soll eine große PV-Anlage.“',kurz:'Schnell und billig. Große PV-Anlage.',ok:['pult','sattel'],geht:{},no:'Denk an gleiche Sparren und an eine große Fläche Richtung Süden.'},
+ {id:'sturm',who:'🌧️ Haus am Feldrand',pro:'„Das Wetter kommt von allen Seiten. Keine Wand soll hoch im Regen stehen.“',kurz:'Alle Wände sollen geschützt sein.',ok:['walm','zelt'],geht:{krueppel:'Die Spitzen sind geschützt. Die Giebelwände stehen aber noch.'},no:'Such ein Dach, bei dem die Traufe rundum läuft.'}
 ];
 function judge(c){const v=A.cases[c.id]||{};if(!v.d)return null;
   if(c.ok.includes(v.d))return ['good','✅ Passt. Begründe jetzt, womit der Kunde leben muss.'];
   if(c.geht[v.d])return ['mid','🟡 '+c.geht[v.d]];
   return ['bad','❌ '+c.no];}
+function rankWrong(){
+  const pos=k=>A.rank.indexOf(k);
+  return pos('walm')+pos('zelt')<=pos('pult')+pos('sattel');
+}
 function rankHint(){
-  const pos=k=>A.rank.indexOf(k),bad=RULES.filter(([a,b])=>pos(a)>pos(b));
-  if(!bad.length)return ['good','✅ Diese Reihenfolge kannst du gut vertreten. Beim Flachdach darf man streiten.'];
-  const [a,b]=bad[0];
-  return ['mid',`🟡 Vergleiche noch einmal ${FORMS[a].n} und ${FORMS[b].n}. Schau in Station 1 auf die Zeile „Abbund“.`];
+  return rankWrong()?['bad','✋ Halt, schau noch einmal nach. Vergleiche in Station 1 die Zeile „Abbund“ beim Satteldach und beim Walmdach.']
+    :['good','✅ Das kannst du vertreten, wenn deine Begründung dazu passt. Beim Flachdach darf man streiten. Der Holzbau geht schnell, die Abdichtung ist anspruchsvoll.'];
 }
 function showTask(){
   const el=$('task'),pro=version==='pro';
@@ -328,11 +327,11 @@ function showTask(){
       <p><button id="check">Prüfen</button></p><p id="hintR"></p><p><button id="nx">Weiter zu den Kunden</button></p>`:'');
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A.rank.push(b.dataset.a);store();showTask();});
     el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{A.rank=A.rank.filter(k=>k!==b.dataset.r);store();showTask();});
-    if(full){$('check').onclick=()=>{const [c,t]=rankHint();$('hintR').className=c;$('hintR').textContent=t;};$('nx').onclick=()=>{if(A.why1.trim().length<5||A.why6.trim().length<5){toast('Begründe zuerst beide Plätze.');return;}A.q3=true;store();setStation(4);};}
+    if(full){$('check').onclick=()=>{const [c,t]=rankHint();$('hintR').className=c;$('hintR').textContent=t;};$('nx').onclick=()=>{if(A.why1.trim().length<5||A.why6.trim().length<5){toast('Begründe zuerst beide Plätze.');return;}if(rankWrong()){const [c,t]=rankHint();$('hintR').className=c;$('hintR').textContent=t;return;}A.q3=true;store();setStation(4);};}
   }else{
-    el.innerHTML=`<h2>Fünf Kunden fragen uns</h2><p>${pro?'Wähle für jeden ein Dach. Schreib dazu, womit der Kunde dann leben muss. Manchmal geht mehr als eines.':'Wähle ein Dach. Was ist daran nicht so gut?'}</p>`
+    el.innerHTML=`<h2>Drei Kunden fragen uns</h2><p>${pro?'Wähle für jeden ein Dach. Schreib dazu, womit der Kunde dann leben muss. Manchmal geht mehr als eines.':'Wähle ein Dach. Was ist daran nicht so gut?'}</p>`
     +CASES.map(c=>{const v=A.cases[c.id]||{},j=judge(c);return `<section><h3>${c.who}</h3><p>${pro?c.pro:c.kurz}</p>
-      <select data-c="${c.id}"><option value="">Dach wählen</option>${FK.map(k=>`<option value="${k}"${v.d===k?' selected':''}>${FORMS[k].n}</option>`).join('')}</select>
+      <select data-c="${c.id}"><option value="">Dach wählen</option>${FK.filter(k=>k!=='flach').map(k=>`<option value="${k}"${v.d===k?' selected':''}>${FORMS[k].n}</option>`).join('')}</select>
       <p class="${j?j[0]:''}" id="j_${c.id}">${j?j[1]:''}</p>
       <label>Der Kunde muss damit leben, dass …<textarea data-w="${c.id}" rows="2">${esc(v.w||'')}</textarea></label></section>`;}).join('')
     +`<p><button id="sum">Unser Ergebnis zeigen</button></p>`;
