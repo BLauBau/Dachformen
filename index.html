@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Das Dach zum Drehen · ZIM10</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#fff;color:#1d2430;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{background:#1f4e79;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:16px}
+button{font:inherit;border:0;border-radius:10px;cursor:pointer;min-height:42px;padding:6px 12px;background:#dce9f7;color:#14324f}
+header button{min-height:36px;font-size:13px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#view{position:relative;flex:1 1 52%;min-height:0;background:#eef5fb}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#tools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+#tools button{background:#fff;box-shadow:0 1px 4px #0003;font-size:13px;min-width:84px}
+#hint{position:absolute;left:8px;bottom:6px;font-size:12px;color:#456;pointer-events:none}
+#side{flex:1 1 48%;display:flex;flex-direction:column;min-height:0}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+#chips button.seen::after{content:" ✓";color:#1a7f37}
+#chips button.on{background:#1f4e79;color:#fff}
+#info{flex:1;overflow:auto;padding:4px 14px 16px;line-height:1.5}
+#info h2{font-size:20px;color:#1f4e79;margin:4px 0}
+#info h3{font-size:14px;margin:10px 0 2px;color:#8a4b00}
+#info p{font-size:16px}
+@media(orientation:landscape){main{flex-direction:row}#view{flex:1 1 60%}#side{flex:1 1 40%}}
+#start{position:fixed;inset:0;background:#fff;z-index:9;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:14px;padding:24px;max-width:520px;margin:auto;overflow:auto}
+#start h1{color:#1f4e79;font-size:24px}
+#start button{text-align:left;padding:16px;line-height:1.4}
+#start button.pro{background:#1f4e79;color:#fff}
+#start button strong{display:block;font-size:19px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>Das Dach zum Drehen</h1>
+  <p>Wir schauen uns das Haus der Bergers mit Wiederkehr von allen Seiten an. Wähle deine Version. Du kannst jederzeit wechseln.</p>
+  <button class="pro" data-v="pro"><strong>🔨 Gesellen-Version</strong>Alles, was du für Abbund und Kundengespräch brauchst. Mit Werkstatt-Tipps und typischen Verwechslungen.</button>
+  <button data-v="kurz"><strong>📐 Kompakt-Version</strong>Kurze Sätze, einfache Wörter, das Wichtigste.</button>
+</div>
+<header><b>ZIM10 · Das Dach</b><button id="ver"></button></header>
+<main>
+  <div id="view">
+    <canvas id="c"></canvas>
+    <div id="tools">
+      <button id="top">Von oben</button>
+      <button id="home">Von vorne</button>
+      <button id="quiz">Teste dich</button>
+    </div>
+    <div id="hint">Wischen dreht · zwei Finger zoomen · Antippen erklärt</div>
+  </div>
+  <div id="side">
+    <div id="chips"></div>
+    <div id="info" aria-live="polite"></div>
+  </div>
+</main>
+<script src="haus.js"></script>
+</body>
+</html>
