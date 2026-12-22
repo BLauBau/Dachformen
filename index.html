@@ -43,6 +43,12 @@ nav button.on{background:#fff;color:#14324f;font-weight:700}
 p.good{background:#dff3e3;border-radius:8px;padding:6px 10px;margin-top:6px}
 p.mid{background:#fff3c4;border-radius:8px;padding:6px 10px;margin-top:6px}
 p.bad{background:#fde2e0;border-radius:8px;padding:6px 10px;margin-top:6px}
+nav button{font-size:12px!important}
+nav button.locked{opacity:.55}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:8;background:#1d2430;color:#fff;border-radius:10px;padding:12px;text-align:center}
+.zoom{overflow:auto;border:1px solid #cfdcec;border-radius:8px}
+.zoom img{width:100%;display:block}
+.zoom.big img{width:280%}
 #info h2{font-size:20px;color:#1f4e79;margin:4px 0}
 #info h3{font-size:14px;margin:10px 0 2px;color:#8a4b00}
 #info p{font-size:16px}
@@ -58,12 +64,12 @@ p.bad{background:#fde2e0;border-radius:8px;padding:6px 10px;margin-top:6px}
 <body>
 <div id="start">
   <h1>Das Dach zum Drehen</h1>
-  <p>Erst schauen wir uns Dächer und Kanten an. Dann schätzt du den Aufwand ein und berätst fünf Kunden. Wähle deine Version. Du kannst jederzeit wechseln.</p>
+  <p>Erst schauen wir uns Dächer und Dachlinien an. Nach jedem Teil kommt ein kurzer Test. Dann schätzt du den Aufwand ein und berätst fünf Kunden. Wähle deine Version. Du kannst jederzeit wechseln.</p>
   <button class="pro" data-v="pro"><strong>🔨 Gesellen-Version</strong>Alles, was du für Abbund und Kundengespräch brauchst. Mit Werkstatt-Tipps und typischen Verwechslungen.</button>
   <button data-v="kurz"><strong>📐 Kompakt-Version</strong>Kurze Sätze, einfache Wörter, das Wichtigste.</button>
 </div>
 <header><b>ZIM10 · Das Dach</b><button id="ver"></button></header>
-<nav><button id="s1">① Formen</button><button id="s2">② Kanten</button><button id="s3">③ Aufwand</button><button id="s4">④ Kunden</button></nav>
+<nav><button id="s1">① Formen</button><button id="s2">② Kanten</button><button id="s3">③ Aufwand</button><button id="s4">④ Kunden</button><button id="s5">🗺️ Plan</button></nav>
 <main id="main">
   <div id="view">
     <canvas id="c"></canvas>
@@ -82,6 +88,7 @@ p.bad{background:#fde2e0;border-radius:8px;padding:6px 10px;margin-top:6px}
   </div>
 </main>
 <div id="task" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div>
 <script src="haus.js"></script>
 </body>
 </html>
