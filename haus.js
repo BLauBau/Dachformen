@@ -10,54 +10,110 @@ const T={
  walm:{n:'Walmfläche',pro:['Die geneigte Dachfläche an der Stirnseite. Sie ersetzt dort den Giebel.','Sie schützt die Wand vor Wetter und steift das Dach gut aus. Dafür brauchen wir zwei Gratsparren und viele Schifter. Unter der Schräge geht Wohnraum verloren.','Beim Krüppelwalm ist nur die Giebelspitze abgewalmt.'],kurz:['Schräge Dachfläche an der kurzen Seite.','Sie schützt die Wand. Der Bau dauert länger.']},
  giebel:{n:'Giebel',pro:['Die Wandfläche unter den Ortgängen, meist als Dreieck.','Im Giebel können normale Fenster sitzen. Die Wand ist dem Wetter ausgesetzt und braucht Schutz durch Überstand oder Verschalung.','Der Giebel ist eine Wand und keine Dachfläche.'],kurz:['Die dreieckige Wand unter dem Dach.','Hier passen Fenster rein. Die Wand bekommt viel Regen ab.']},
  wkehr:{n:'Wiederkehr',pro:['Ein seitlicher Gebäudeflügel mit eigenem Dach, das an das Hauptdach anschließt.','Durch den Wiederkehr entstehen zwei Kehlen. Bei gleicher Traufhöhe und kleinerer Breite liegt sein First tiefer als der Hauptfirst.','Eine Gaube sitzt nur in der Dachfläche und hat keine Außenwände bis zum Boden.'],kurz:['Ein Teil vom Haus steht zur Seite vor. Er hat ein eigenes Dach.','Wo die Dächer sich treffen, entstehen 2 Kehlen.']},
+ dach:{n:'Dachfläche',pro:['Die geneigte oder ebene Fläche, die das Haus nach oben abschließt.'],kurz:['Die Fläche oben auf dem Haus.','Sie hält Regen ab.']},
+ attika:{n:'Attika',pro:['Die niedrige Aufkantung rund um ein Flachdach.'],kurz:['Ein kleiner Rand um das Flachdach.','Er steht etwas höher als das Dach.']},
+ knick:{n:'Knick',pro:['Hier ändert das Mansarddach seine Neigung. Unten ist es steil, oben flach.'],kurz:['Hier ändert sich die Neigung.','Unten steil, oben flach.']},
  wand:{n:'Außenwand',pro:['Die Wand trägt das Dach.','Die Lasten gehen vom Dach über die Pfetten oder Sparrenfüße in die Wände und weiter ins Fundament.','An der Traufseite endet die Wand waagrecht, an der Giebelseite läuft sie schräg nach oben.'],kurz:['Die Wand trägt das Dach.','Die Last geht nach unten ins Fundament.']}
 };
 const ORDER=['first','grat','kehle','traufe','ortgang','haupt','walm','giebel','wkehr'];
-const EDGE=['first','grat','kehle','traufe','ortgang'];
-const ECOL={first:[200,0,0],grat:[232,130,0],kehle:[130,50,170],traufe:[20,70,200],ortgang:[0,140,70]};
+const ECOL={first:[200,0,0],grat:[232,130,0],kehle:[130,50,170],traufe:[20,70,200],ortgang:[0,140,70],knick:[0,150,170],attika:[20,70,200]};
 
 /* ---------- Geometrie (Meter): x nach Osten, y nach oben, z nach Süden ---------- */
-const t=Math.tan(38*Math.PI/180), h=3.2, H=h+4*t, Hw=h+2*t;
-const A=[0,h,8],B=[7,h,8],P=[9,Hw,6],C=[11,h,8],D=[14,h,8],E=[14,H,4],F=[4,H,4],
-      N0=[0,h,0],N1=[14,h,0],G=[7,h,11],J=[11,h,11],I=[9,Hw,11];
+const ROOF=[196,88,58],WALM=[172,72,50],WALL=[238,226,204],GIEB=[226,205,170],FLAT=[150,155,160];
+const h=3.2;
 const g=p=>[p[0],0,p[2]];
-const faces=[];
+let faces=[],edges=[],deco=[],faceList=[],ground,CENTER=[7,2.6,5],FIT=[18,14];
 function face(id,pts,col,wing,tris){faces.push({id,pts,col,wing,tris:tris||pts.slice(2).map((p,i)=>[0,i+1,i+2])});}
-const ROOF=[196,88,58],WALM=[172,72,50],WALL=[238,226,204],GIEB=[226,205,170];
-face('haupt',[A,B,P,C,D,E,F],ROOF,false,[[0,1,6],[1,2,6],[6,2,5],[2,3,5],[3,4,5]]);
-face('haupt',[N1,N0,F,E],ROOF);
-face('walm',[N0,A,F],WALM);
-face('haupt',[G,B,P,I],WALM,true);
-face('haupt',[C,J,I,P],ROOF,true);
-face('giebel',[g(D),g(N1),N1,E,D],GIEB);
-face('giebel',[g(G),g(J),J,I,G],GIEB,true);
-face('wand',[g(N1),g(N0),N0,N1],WALL);
-face('wand',[g(N0),g(A),A,N0],WALL);
-face('wand',[g(A),g(B),B,A],WALL);
-face('wand',[g(C),g(D),D,C],WALL);
-face('wand',[g(B),g(G),G,B],WALL,true);
-face('wand',[g(J),g(C),C,J],WALL,true);
-const ground={id:null,pts:[[-3,-.02,-3],[17,-.02,-3],[17,-.02,14],[-3,-.02,14]],col:[196,219,170],tris:[[0,1,2],[0,2,3]]};
-const deco=[];
+function edge(id,a,b,wing){edges.push({id,a,b,wing:!!wing});}
 function win(a,b,c,d){deco.push({id:null,pts:[a,b,c,d],col:[140,178,214],tris:[[0,1,2],[0,2,3]],deco:true});}
-for(const x of[1.2,4.2]) win([x,.9,8.02],[x+1.4,.9,8.02],[x+1.4,2.3,8.02],[x,2.3,8.02]);
-win([8.2,.9,11.02],[9.8,.9,11.02],[9.8,2.3,11.02],[8.2,2.3,11.02]);
-win([14.02,.9,5],[14.02,.9,3],[14.02,2.3,3],[14.02,2.3,5]);
-const edges=[['first',F,E],['first',P,I,1],['grat',F,N0],['grat',F,A],['kehle',B,P,1],['kehle',C,P,1],
- ['traufe',N0,N1],['traufe',N0,A],['traufe',A,B],['traufe',C,D],['traufe',B,G,1],['traufe',C,J,1],
- ['ortgang',N1,E],['ortgang',D,E],['ortgang',G,I,1],['ortgang',J,I,1]].map(e=>({id:e[0],a:e[1],b:e[2],wing:!!e[3]}));
+function reset(x0,x1,z0,z1){faces=[];edges=[];deco=[];ground={id:null,pts:[[x0,-.02,z0],[x1,-.02,z0],[x1,-.02,z1],[x0,-.02,z1]],col:[196,219,170],tris:[[0,1,2],[0,2,3]]};}
+
+/* Station 2: Haus mit Walm und Wiederkehr */
+function buildHaus(){
+  reset(-3,17,-3,14);CENTER=[7,2.6,5];FIT=[18,14];
+  const t=Math.tan(38*Math.PI/180), H=h+4*t, Hw=h+2*t;
+  const A=[0,h,8],B=[7,h,8],P=[9,Hw,6],C=[11,h,8],D=[14,h,8],E=[14,H,4],F=[4,H,4],
+        N0=[0,h,0],N1=[14,h,0],G=[7,h,11],J=[11,h,11],I=[9,Hw,11];
+  face('haupt',[A,B,P,C,D,E,F],ROOF,false,[[0,1,6],[1,2,6],[6,2,5],[2,3,5],[3,4,5]]);
+  face('haupt',[N1,N0,F,E],ROOF);
+  face('walm',[N0,A,F],WALM);
+  face('haupt',[G,B,P,I],WALM,true);
+  face('haupt',[C,J,I,P],ROOF,true);
+  face('giebel',[g(D),g(N1),N1,E,D],GIEB);
+  face('giebel',[g(G),g(J),J,I,G],GIEB,true);
+  face('wand',[g(N1),g(N0),N0,N1],WALL);
+  face('wand',[g(N0),g(A),A,N0],WALL);
+  face('wand',[g(A),g(B),B,A],WALL);
+  face('wand',[g(C),g(D),D,C],WALL);
+  face('wand',[g(B),g(G),G,B],WALL,true);
+  face('wand',[g(J),g(C),C,J],WALL,true);
+  for(const x of[1.2,4.2]) win([x,.9,8.02],[x+1.4,.9,8.02],[x+1.4,2.3,8.02],[x,2.3,8.02]);
+  win([8.2,.9,11.02],[9.8,.9,11.02],[9.8,2.3,11.02],[8.2,2.3,11.02]);
+  win([14.02,.9,5],[14.02,.9,3],[14.02,2.3,3],[14.02,2.3,5]);
+  edge('first',F,E);edge('first',P,I,1);edge('grat',F,N0);edge('grat',F,A);edge('kehle',B,P,1);edge('kehle',C,P,1);
+  edge('traufe',N0,N1);edge('traufe',N0,A);edge('traufe',A,B);edge('traufe',C,D);edge('traufe',B,G,1);edge('traufe',C,J,1);
+  edge('ortgang',N1,E);edge('ortgang',D,E);edge('ortgang',G,I,1);edge('ortgang',J,I,1);
+}
+
+/* Station 1: sechs Dachformen auf demselben Grundriss 10 m x 8 m */
+function buildForm(k,deg){
+  reset(-3,13,-3,11);CENTER=[5,3.7,4];FIT=[14,12];
+  const t=Math.tan(deg*Math.PI/180);
+  const N0=[0,h,0],N1=[10,h,0],S0=[0,h,8],S1=[10,h,8];
+  const walls=(ns)=>{face('wand',[g(S0),g(S1),S1,S0],WALL);if(ns)face('wand',[g(N1),g(N0),N0,N1],WALL);};
+  let top=h;
+  if(k==='sattel'){
+    const H=top=h+4*t,W=[0,H,4],E=[10,H,4];
+    face('haupt',[S0,S1,E,W],ROOF);face('haupt',[N1,N0,W,E],WALM);walls(true);
+    face('giebel',[g(N0),g(S0),S0,W,N0],GIEB);face('giebel',[g(S1),g(N1),N1,E,S1],GIEB);
+    edge('first',W,E);edge('traufe',N0,N1);edge('traufe',S0,S1);
+    for(const [a,b] of[[N0,W],[S0,W],[N1,E],[S1,E]])edge('ortgang',a,b);
+  }else if(k==='walm'){
+    const H=top=h+4*t,W=[4,H,4],E=[6,H,4];
+    face('haupt',[S0,S1,E,W],ROOF);face('haupt',[N1,N0,W,E],ROOF);face('walm',[N0,S0,W],WALM);face('walm',[S1,N1,E],WALM);
+    walls(true);face('wand',[g(N0),g(S0),S0,N0],WALL);face('wand',[g(S1),g(N1),N1,S1],WALL);
+    edge('first',W,E);edge('grat',N0,W);edge('grat',S0,W);edge('grat',N1,E);edge('grat',S1,E);
+    edge('traufe',N0,N1);edge('traufe',S0,S1);edge('traufe',N0,S0);edge('traufe',N1,S1);
+  }else if(k==='krueppel'){
+    const R=4*t,H=top=h+R,y=h+.65*R,W=[1.4,H,4],E=[8.6,H,4];
+    const a=[0,y,2.6],b=[0,y,5.4],c=[10,y,2.6],d=[10,y,5.4];
+    face('haupt',[S0,S1,d,E,W,b],ROOF);face('haupt',[N1,N0,a,W,E,c],ROOF);face('walm',[a,b,W],WALM);face('walm',[d,c,E],WALM);
+    walls(true);face('giebel',[g(N0),g(S0),S0,b,a,N0],GIEB);face('giebel',[g(S1),g(N1),N1,c,d,S1],GIEB);
+    edge('first',W,E);edge('grat',a,W);edge('grat',b,W);edge('grat',c,E);edge('grat',d,E);
+    edge('traufe',N0,N1);edge('traufe',S0,S1);edge('traufe',a,b);edge('traufe',c,d);
+    for(const [p,q] of[[N0,a],[S0,b],[N1,c],[S1,d]])edge('ortgang',p,q);
+  }else if(k==='pult'){
+    const H=top=h+8*t,A=[0,H,0],B=[10,H,0];
+    face('dach',[S0,S1,B,A],ROOF);face('wand',[g(S0),g(S1),S1,S0],WALL);face('wand',[g(N1),g(N0),A,B],WALL);
+    face('giebel',[g(N0),g(S0),S0,A],GIEB);face('giebel',[g(S1),g(N1),B,S1],GIEB);
+    edge('first',A,B);edge('traufe',S0,S1);edge('ortgang',A,S0);edge('ortgang',B,S1);
+  }else if(k==='flach'){
+    const y=h+.5,a=[0,y,0],b=[10,y,0],c=[10,y,8],d=[0,y,8],r=8*t;
+    face('dach',[[.3,h+.1+r,.3],[.3,h+.1,7.7],[9.7,h+.1,7.7],[9.7,h+.1+r,.3]],FLAT);
+    face('wand',[g(d),g(c),c,d],WALL);face('wand',[g(b),g(a),a,b],WALL);face('wand',[g(a),g(d),d,a],WALL);face('wand',[g(c),g(b),b,c],WALL);
+    for(const [p,q] of[[a,b],[b,c],[c,d],[d,a]])edge('attika',p,q);
+    top=h+.5;
+  }else{
+    const y=h+3.3,H=top=y+2.8*Math.tan(30*Math.PI/180),a=[0,y,1.2],b=[0,y,6.8],c=[10,y,1.2],d=[10,y,6.8],W=[0,H,4],E=[10,H,4];
+    face('haupt',[S0,S1,d,b],WALM);face('haupt',[b,d,E,W],ROOF);face('haupt',[N1,N0,a,c],WALM);face('haupt',[c,a,W,E],ROOF);
+    walls(true);face('giebel',[g(N0),g(S0),S0,b,W,a,N0],GIEB);face('giebel',[g(S1),g(N1),N1,c,E,d,S1],GIEB);
+    edge('first',W,E);edge('knick',a,c);edge('knick',b,d);edge('traufe',N0,N1);edge('traufe',S0,S1);
+    for(const [p,q] of[[N0,a],[a,W],[W,b],[b,S0],[N1,c],[c,E],[E,d],[d,S1]])edge('ortgang',p,q);
+  }
+  for(const x of[1.5,4.3,7.1]) win([x,.9,8.02],[x+1.4,.9,8.02],[x+1.4,2.3,8.02],[x,2.3,8.02]);
+  return top-h;
+}
 
 /* ---------- Darstellung mit eigenem Tiefenpuffer ---------- */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W=0,Hh=0,img,zb,ib,yaw,pitch,zoom=1,sel=null,selFace=null,queued=false,quiz=null,version='pro';
-const CENTER=[7,2.6,5];
-function home(){yaw=.6;pitch=.5;zoom=1;draw();}
+let W=0,Hh=0,img,zb,ib,yaw,pitch,zoom=1,station=1,form='sattel',tip=null,sel=null,selFace=null,queued=false,quiz=null,version='pro';
+function home(){yaw=.6;pitch=.42;zoom=1;draw();}
 function project(p){
   const x=p[0]-CENTER[0],y=p[1]-CENTER[1],z=p[2]-CENTER[2];
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const X=x*cy+z*sy, Z=-x*sy+z*cy;
   const Y=y*cp-Z*sp, D=y*sp+Z*cp;          // D: groesser = naeher am Betrachter
-  const s=Math.min(W/18,Hh/14)*zoom;
+  const s=Math.min(W/FIT[0],Hh/FIT[1])*zoom;
   return [W/2+X*s, Hh/2-Y*s, D];
 }
 function tri(a,b,c,r,gg,bb,id){
@@ -94,9 +150,9 @@ function normalShade(f){
   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;
   return .72+.28*Math.abs((n[0]*.35+n[1]*.8+n[2]*.5)/l);
 }
-const faceList=[ground,...faces,...deco];
 function render(){
   queued=false;if(W<2||Hh<2)return;
+  faceList=[ground,...faces,...deco];
   img=ctx.createImageData(W,Hh);zb=new Float32Array(W*Hh).fill(-1e9);ib=new Int16Array(W*Hh).fill(-1);
   faceList.forEach((f,fi)=>{
     const pts=f.pts.map(project),s=f===ground||f.deco?1:normalShade(f);
@@ -107,7 +163,7 @@ function render(){
   const px=W/cv.clientWidth;
   for(const f of faces){f.pts.forEach((p,i)=>line(p,f.pts[(i+1)%f.pts.length],[70,45,35],1.3*px,-1));}
   edges.forEach((e,i)=>{
-    const on=sel&&(sel===e.id||(sel==='wkehr'&&e.wing));
+    const on=sel&&(sel===e.id||(sel==='wkehr'&&e.wing)||(sel==='dach'&&false));
     line(e.a,e.b,on?ECOL[e.id]||[230,150,0]:[70,45,35],(on?6:2.2)*px,100+i);
   });
   ctx.putImageData(img,0,0);
@@ -128,46 +184,116 @@ function resize(){
 }
 new ResizeObserver(resize).observe(cv);
 
+/* ---------- Dachformen: nur beschreiben, nicht bewerten ---------- */
+/* je Form: Name, Neigung [von,bis,Start], Gesellen-Text [Erkennen, Abbund, Unter dem Dach, Wetter, Frage], Kompakt-Text */
+const FORMS={
+ sattel:{n:'Satteldach',deg:[20,55,38],
+  pro:['Zwei geneigte Flächen treffen sich am First. An beiden Stirnseiten steht ein Giebel.','Die Sparren einer Seite haben dieselbe Länge und dieselben Kerven.','Der Raum läuft über die ganze Hauslänge durch. Im Giebel sitzen normale Fenster.','Die Giebelwände stehen frei bis unter den First.','Was ändert sich im Dachraum, wenn du die Neigung flacher stellst?'],
+  kurz:['2 schräge Flächen, 2 Giebel.','Die Sparren sind gleich lang.','Fenster im Giebel.','Die Giebelwände bekommen Wetter ab.','Schieb den Regler. Was passiert mit der Höhe?']},
+ walm:{n:'Walmdach',deg:[20,45,30],
+  pro:['Vier geneigte Flächen. Auch die Stirnseiten haben Dachflächen, es gibt keinen Giebel.','Vier Gratsparren. Daran laufen Schifter, die paarweise verschieden lang sind. Die schrägen Schnitte lassen Reststücke übrig.','An allen vier Seiten kommt die Schräge herunter.','Die Traufe läuft rundum. Der Wind trifft nirgends auf eine hohe Wand.','Vergleiche die Zahl der Grate und Sparrenlängen mit dem Satteldach.'],
+  kurz:['4 schräge Flächen, kein Giebel.','4 Gratsparren. Viele Sparren sind verschieden lang.','Schrägen auf allen 4 Seiten.','Rundum geschützt.','Zähl die Grate.']},
+ krueppel:{n:'Krüppelwalmdach',deg:[30,55,45],
+  pro:['Ein Satteldach, bei dem nur die Giebelspitzen abgewalmt sind.','Vier kurze Gratsparren mit wenigen Schiftern.','Unter der kleinen Walmfläche bleibt ein Giebel mit Platz für Fenster.','Die hohe Giebelspitze fehlt. Dort greift der Wind sonst am stärksten an.','Was hat dieses Dach vom Satteldach und was vom Walmdach?'],
+  kurz:['Satteldach, nur die Spitzen sind schräg.','4 kurze Gratsparren.','Fenster im Giebel.','Die Spitze ist geschützt.','Was ist wie beim Satteldach?']},
+ pult:{n:'Pultdach',deg:[5,25,15],
+  pro:['Eine einzige geneigte Fläche. Eine Wand ist hoch, die gegenüber niedrig.','Alle Sparren gleich. Die Giebelwände werden schräg abgebunden.','Auf der hohen Seite entsteht ein hoher Raum, zur Traufe hin wird er niedriger.','Die Dachfläche wird oft zur Wetterseite gelegt. Die hohe Wand bekommt dann große Fenster zur Sonne.','Wohin soll die Dachfläche zeigen, wenn eine PV-Anlage drauf soll?'],
+  kurz:['1 schräge Fläche.','Alle Sparren sind gleich.','Eine Seite ist hoch, eine niedrig.','Die Fläche zeigt oft zum Wetter.','Wohin muss die Fläche für PV zeigen?']},
+ flach:{n:'Flachdach',deg:[0,5,2],
+  pro:['Höchstens 5° Neigung. Rundum steht meist eine Attika.','Deckenbalken mit Gefälle, darauf Schalung oder Platten und eine durchgehende Abdichtung.','Alle Räume haben gerade Wände. Ein Dachraum entsteht nicht.','Wasser läuft langsam ab. Die Abdichtung muss dicht sein und kontrolliert werden.','Was passiert bei 0° mit dem Wasser?'],
+  kurz:['Fast eben. Höchstens 5°.','Balken mit etwas Gefälle und Folie.','Gerade Wände, kein Dachboden.','Wasser läuft langsam ab.','Was passiert bei 0°?']},
+ mansard:{n:'Mansarddach',deg:null,
+  pro:['Jede Dachseite ist geknickt. Unten steil, oben flach.','Zwei Sparrenlagen je Seite und ein zusätzliches Auflager am Knick.','Durch die steile untere Fläche steht man fast bis zur Außenwand aufrecht.','Der Knick ist eine Fuge, an der sorgfältig gedeckt und abgedichtet werden muss.','Vergleiche die nutzbare Breite mit dem Satteldach.'],
+  kurz:['Geknickt. Unten steil, oben flach.','2 Sparren je Seite. 1 Auflager am Knick.','Viel Platz zum Stehen.','Der Knick muss dicht sein.','Wo ist mehr Platz als beim Satteldach?']}
+};
+const FK=Object.keys(FORMS),DEG={};for(const k of FK)DEG[k]=FORMS[k].deg?FORMS[k].deg[2]:0;
+const HK=['first','grat','kehle','traufe','ortgang','haupt','walm','giebel','wkehr'];
+
 /* ---------- Bedienung ---------- */
-const info=document.getElementById('info'),chips=document.getElementById('chips'),seen=new Set();
-for(const k of ORDER){
-  const b=document.createElement('button');b.textContent=T[k].n;b.dataset.k=k;
-  b.onclick=()=>{ if(quiz){answer(k);return;} select(k,null); };
-  chips.appendChild(b);
+const $=id=>document.getElementById(id);
+const info=$('info'),chips=$('chips'),seen=new Set(),seenF=new Set();
+let rise=0;
+function buildScene(){if(station===1)rise=buildForm(form,DEG[form]);else buildHaus();}
+function chipList(){return station===1?FK:HK;}
+function fillChips(){
+  chips.innerHTML='';
+  for(const k of chipList()){
+    const b=document.createElement('button');b.textContent=station===1?FORMS[k].n:T[k].n;b.dataset.k=k;
+    b.onclick=()=>{ if(quiz){answer(k);return;} if(station===1)selectForm(k);else select(k,null); };
+    chips.appendChild(b);
+  }
 }
-function mark(){[...chips.children].forEach(b=>{b.classList.toggle('on',!quiz&&b.dataset.k===sel);b.classList.toggle('seen',seen.has(b.dataset.k));});}
+function mark(){const set=station===1?seenF:seen,act=station===1?form:sel;
+  [...chips.children].forEach(b=>{b.classList.toggle('on',!quiz&&b.dataset.k===act);b.classList.toggle('seen',!quiz&&set.has(b.dataset.k));});}
+function slider(){
+  const f=FORMS[form],box=$('slider');
+  box.classList.toggle('hidden',station!==1||!f.deg||!!quiz);
+  if(f.deg){const r=$('deg');r.min=f.deg[0];r.max=f.deg[1];r.value=DEG[form];}
+  readout();
+}
+function readout(){$('out').innerHTML=station===1&&FORMS[form].deg&&form!=='flach'
+  ?`<b>${DEG[form]}°</b> · höchste Stelle <b>${rise.toFixed(2).replace('.',',')} m</b> über der Außenwand`
+  :station===1&&form==='flach'?`<b>${DEG[form]}°</b> Gefälle`:'';}
+$('deg').oninput=e=>{DEG[form]=+e.target.value;rise=buildForm(form,DEG[form]);readout();draw();};
+function showForm(){
+  if(quiz)return;
+  const f=FORMS[form],v=version==='pro';
+  const head=v?['Woran du es erkennst','🔨 Beim Abbund','🏠 Unter dem Dach','🌧️ Wind und Wetter','🤔 Denk nach']:['Form','🔨 Abbund','🏠 Innen','🌧️ Wetter','🤔 Frage'];
+  const txt=v?f.pro:f.kurz;
+  info.innerHTML=`<h2>${f.n}</h2>`+(tip?`<p class="tip">👆 ${T[tip].n}. ${T[tip].kurz[0]}</p>`:'')
+    +head.map((h,i)=>`<h3>${h}</h3><p>${txt[i]}</p>`).join('')
+    +`<p class="count">Angesehen: ${seenF.size} von ${FK.length}</p>`+(seenF.size===FK.length?'<p><button id="go">Weiter zu Station 2</button></p>':'');
+  const go=$('go');if(go)go.onclick=()=>setStation(2);
+}
+function selectForm(k){form=k;tip=null;sel=null;selFace=null;seenF.add(k);buildScene();slider();mark();showForm();$('side').scrollTop=0;draw();}
 function show(){
   if(quiz)return;
+  if(station===1){showForm();return;}
   if(!sel){info.innerHTML=version==='pro'
-    ?'<h2>Los geht\'s</h2><p>Drehe das Haus und tippe auf Kanten und Flächen. Finde alle 9 Begriffe. Überlege bei jeder Kante zuerst selbst, wie sie heißt.</p>'
-    :'<h2>Los geht\'s</h2><p>Dreh das Haus. Tippe auf eine Kante oder Fläche. Finde alle 9 Wörter.</p>';return;}
+    ?'<h2>Das Haus mit Wiederkehr</h2><p>Tippe auf Kanten und Flächen. Überlege bei jeder zuerst selbst, wie sie heißt. Finde alle 9 Begriffe.</p>'
+    :'<h2>Haus mit Wiederkehr</h2><p>Tippe auf eine Kante oder Fläche. Finde alle 9 Wörter.</p>';return;}
   const d=T[sel];
   info.innerHTML=`<h2>${d.n}</h2>`+(version==='pro'
     ?`<p>${d.pro[0]}</p><h3>🔨 Für uns Zimmerer</h3><p>${d.pro[1]}</p><h3>⚠️ Nicht verwechseln</h3><p>${d.pro[2]}</p>`
-    :`<p>${d.kurz[0]}</p><p>${d.kurz[1]}</p>`)+`<p style="margin-top:10px;font-size:13px;color:#667">Entdeckt: ${ORDER.filter(k=>seen.has(k)).length} von ${ORDER.length}</p>`;
-  info.scrollTop=0;
+    :`<p>${d.kurz[0]}</p><p>${d.kurz[1]}</p>`)+`<p class="count">Entdeckt: ${HK.filter(k=>seen.has(k)).length} von ${HK.length}</p>`;
+  $('side').scrollTop=0;
 }
 function select(k,f){sel=k;selFace=f;if(k)seen.add(k);mark();show();draw();}
+function setStation(n){
+  if(quiz)stopQuiz();
+  station=n;sel=null;selFace=null;tip=null;
+  $('s1').classList.toggle('on',n===1);$('s2').classList.toggle('on',n===2);
+  fillChips();if(n===1)seenF.add(form);buildScene();slider();mark();home();show();$('side').scrollTop=0;
+}
+$('s1').onclick=()=>setStation(1);$('s2').onclick=()=>setStation(2);
 
-/* Quiz: Begriff genannt, Schüler tippt am Modell */
+/* Teste dich: Station 1 = Form erkennen, Station 2 = Begriff am Haus antippen */
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function ask(){
-  const k=quiz.list[quiz.i];sel=null;selFace=null;quiz.open=true;mark();draw();
-  info.innerHTML=`<h2>Tippe am Haus auf: ${T[k].n}</h2><p>Aufgabe ${quiz.i+1} von ${quiz.list.length} · richtig: ${quiz.ok}</p>`;
+  const k=quiz.list[quiz.i];sel=null;selFace=null;quiz.open=true;
+  const count=`<p>Aufgabe ${quiz.i+1} von ${quiz.list.length} · richtig: ${quiz.ok}</p>`;
+  if(station===1){form=k;buildScene();home();info.innerHTML='<h2>Welches Dach ist das?</h2>'+count;}
+  else info.innerHTML=`<h2>Tippe am Haus auf: ${T[k].n}</h2>`+count;
+  mark();draw();
 }
 function answer(k,f){
   if(!quiz||!quiz.open)return;
-  const want=quiz.list[quiz.i],wingFace=f&&f.wing&&want==='wkehr',good=k===want||wingFace||(quiz.wingEdge&&want==='wkehr');
+  const want=quiz.list[quiz.i];
+  const good=k===want||(want==='wkehr'&&((f&&f.wing)||quiz.wingEdge));
   quiz.open=false;if(good)quiz.ok++;
-  sel=want;selFace=null;draw();
-  info.innerHTML=`<h2>${good?'✅ Richtig':'❌ Das war: '+T[k].n}</h2><p>${version==='pro'?T[want].pro[0]:T[want].kurz[0]+' '+T[want].kurz[1]}</p><p style="margin-top:10px"><button id="next">Weiter</button></p>`;
-  document.getElementById('next').onclick=()=>{quiz.i++;
+  let text;
+  if(station===1){const f2=FORMS[want];text=`<h2>${good?'✅ Richtig':'❌ Das ist ein '+f2.n}</h2><p>${version==='pro'?f2.pro[0]:f2.kurz[0]}</p>`;}
+  else{sel=want;selFace=null;draw();text=`<h2>${good?'✅ Richtig':'❌ Das war: '+T[k].n}</h2><p>${version==='pro'?T[want].pro[0]:T[want].kurz.join(' ')}</p>`;}
+  info.innerHTML=text+'<p style="margin-top:10px"><button id="next">Weiter</button></p>';
+  $('next').onclick=()=>{quiz.i++;
     if(quiz.i<quiz.list.length)ask();
-    else{const ok=quiz.ok,n=quiz.list.length;stopQuiz();info.innerHTML=`<h2>${ok} von ${n} richtig</h2><p>${ok===n?'Stark. Damit kannst du beraten.':'Schau dir die fehlenden Begriffe an und versuch es noch einmal.'}</p>`;}};
+    else{const ok=quiz.ok,n=quiz.list.length;stopQuiz();info.innerHTML=`<h2>${ok} von ${n} richtig</h2><p>${ok===n?'Stark. Damit kannst du beraten.':'Schau dir die fehlenden noch einmal an.'}</p>`;}};
 }
-function stopQuiz(){quiz=null;sel=null;document.getElementById('quiz').textContent='Teste dich';[...chips.children].forEach(b=>b.disabled=false);chips.classList.remove('hidden');mark();draw();}
-document.getElementById('quiz').onclick=function(){
+function stopQuiz(){quiz=null;sel=null;$('quiz').textContent='Teste dich';chips.classList.toggle('hidden',false);slider();mark();draw();}
+$('quiz').onclick=function(){
   if(quiz){stopQuiz();show();return;}
-  quiz={list:[...ORDER].sort(()=>Math.random()-.5),i:0,ok:0};this.textContent='Beenden';chips.classList.add('hidden');ask();
+  quiz={list:shuffle(station===1?FK:HK),i:0,ok:0};this.textContent='Beenden';
+  if(station===2)chips.classList.add('hidden');slider();ask();
 };
 
 function pick(x,y){
@@ -181,7 +307,9 @@ function pick(x,y){
   let k,f=null,wingEdge=false;
   if(best){k=best.id;wingEdge=best.wing;}
   else{const id=(cx>=0&&cy>=0&&cx<W&&cy<Hh)?ib[cy*W+cx]:-1;if(id<0)return;f=faceList[id];k=f.id;}
-  if(quiz){quiz.wingEdge=wingEdge;answer(k,f);}else select(k,f);
+  if(quiz){if(station===2){quiz.wingEdge=wingEdge;answer(k,f);}}
+  else if(station===2)select(k,f);
+  else{tip=k;sel=k;selFace=f;showForm();$('side').scrollTop=0;draw();}
 }
 const ptr=new Map();let moved=0,pinch=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else{moved=99;pinch=0;}});
@@ -200,5 +328,5 @@ document.getElementById('top').onclick=()=>{yaw=0;pitch=1.5708;zoom=1;draw();};
 
 function setVersion(v){version=v;document.getElementById('ver').textContent=v==='pro'?'Zur Kompakt-Version':'Zur Gesellen-Version';if(!quiz)show();}
 document.getElementById('ver').onclick=()=>setVersion(version==='pro'?'kurz':'pro');
-document.querySelectorAll('#start button').forEach(b=>b.onclick=()=>{document.getElementById('start').classList.add('hidden');setVersion(b.dataset.v);});
-setVersion('pro');home();
+document.querySelectorAll('#start button').forEach(b=>b.onclick=()=>{document.getElementById('start').classList.add('hidden');setVersion(b.dataset.v);setStation(1);});
+setVersion('pro');setStation(1);
